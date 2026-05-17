@@ -1,0 +1,40 @@
+services:
+  mini-application-mssql:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    container_name: mini-application-mssql
+    environment:
+      ACCEPT_EULA: "Y"
+      MSSQL_SA_PASSWORD: "Your_password123"
+    ports:
+      - "1433:1433"
+    volumes:
+      - mini-application-mssql-data:/var/opt/mssql
+
+  mini-application-api:
+    build:
+      context: ./mini-application-api
+      dockerfile: Dockerfile
+    container_name: mini-application-api
+    environment:
+      ASPNETCORE_ENVIRONMENT: "Production"
+      ASPNETCORE_URLS: "http://+:8080"
+      ConnectionStrings__DefaultConnection: "Server=mini-application-mssql,1433;Database=mini-application-db;User Id=sa;Password=Your_password123;TrustServerCertificate=True;Encrypt=False;"
+    ports:
+      - "5000:8080"
+    depends_on:
+      - mini-application-mssql
+
+  mini-application-front:
+    build:
+      context: ./mini-application-front
+      dockerfile: Dockerfile
+    container_name: mini-application-front
+    environment:
+      VITE_API_PROXY_TARGET: "http://mini-application-api:8080"
+    ports:
+      - "3000:3000"
+    depends_on:
+      - mini-application-api
+
+volumes:
+  mini-application-mssql-data:
